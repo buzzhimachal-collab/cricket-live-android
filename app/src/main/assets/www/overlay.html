@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Cricket Live Studio — Overlay</title>
 <style>
 @font-face{font-family:'BC';src:url('fonts/barlow-condensed-latin-500-normal.woff2') format('woff2');font-weight:500}
@@ -209,6 +210,8 @@ body.bg #stage::before{content:'';position:absolute;left:820px;top:150px;width:2
 /* sponsor ticker */
 #spon{position:absolute;left:46px;top:100px;height:40px;display:flex;align-items:center;padding:0 16px;border-radius:8px;background:rgba(7,12,28,.78);font-size:21px;font-weight:600;color:#dfe7ff;letter-spacing:.6px;transition:opacity .4s}
 #spon.off{opacity:0}
+#dbg{position:absolute;inset:0;border:6px dashed #00E5FF;display:flex;align-items:center;justify-content:center;pointer-events:none}
+#dbg span{background:rgba(0,0,0,.75);color:#00E5FF;font-size:44px;font-weight:800;padding:14px 26px;border-radius:12px;text-align:center;line-height:1.3}
 #wait{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:34px;font-weight:700;color:rgba(255,255,255,.75);background:rgba(7,12,28,.7);padding:18px 30px;border-radius:14px}
 </style>
 </head>
@@ -237,13 +240,27 @@ body.bg #stage::before{content:'';position:absolute;left:820px;top:150px;width:2
   var Q = new URLSearchParams(location.search);
   if (Q.get('bg')) document.body.classList.add('bg');
   // scale the 1920x1080 design to whatever size the browser source / Larix widget is
+  //   ?fit=contain (default, keeps shape) | stretch (fills the box exactly) | cover (fills, may crop edges)
+  //   ?zoom=0.9 (make everything a bit smaller/bigger)   ?debug=1 (shows a frame with the size)
+  var FIT = (Q.get('fit') || 'contain').toLowerCase(), ZOOM = parseFloat(Q.get('zoom')) || 1;
   function fit() {
-    var w = window.innerWidth || 1920, h = window.innerHeight || 1080;
-    var k = Math.min(w / 1920, h / 1080) || 1;
+    var de = document.documentElement;
+    var w = window.innerWidth || de.clientWidth || 1920, h = window.innerHeight || de.clientHeight || 1080;
+    var kx = w / 1920, ky = h / 1080, k;
     var st = document.getElementById('stage');
-    st.style.transform = 'translate(' + Math.round((w - 1920 * k) / 2) + 'px,' + Math.round((h - 1080 * k) / 2) + 'px) scale(' + k + ')';
+    if (FIT === 'stretch') {
+      kx *= ZOOM; ky *= ZOOM;
+      st.style.transform = 'translate(' + Math.round((w - 1920 * kx) / 2) + 'px,' + Math.round((h - 1080 * ky) / 2) + 'px) scale(' + kx + ',' + ky + ')';
+    } else {
+      k = (FIT === 'cover' ? Math.max(kx, ky) : Math.min(kx, ky)) * ZOOM || 1;
+      st.style.transform = 'translate(' + Math.round((w - 1920 * k) / 2) + 'px,' + Math.round((h - 1080 * k) / 2) + 'px) scale(' + k + ')';
+    }
+    var dbg = document.getElementById('dbg');
+    if (dbg) dbg.querySelector('span').innerHTML = 'TEST FRAME<br>' + w + ' × ' + h + ' (dpr ' + (window.devicePixelRatio || 1) + ')<br>fit=' + FIT + (ZOOM !== 1 ? ' zoom=' + ZOOM : '');
   }
-  window.addEventListener('resize', fit); fit();
+  if (Q.get('debug')) { var dbgEl = document.createElement('div'); dbgEl.id = 'dbg'; dbgEl.innerHTML = '<span></span>'; document.getElementById('stage').appendChild(dbgEl); }
+  window.addEventListener('resize', fit); window.addEventListener('orientationchange', function () { setTimeout(fit, 300); });
+  fit(); setTimeout(fit, 500); setTimeout(fit, 2000);
 
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }

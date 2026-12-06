@@ -25,7 +25,7 @@
     camCount: 3, camScenes: ['CAM 1 - Main', 'CAM 2 - Side', 'CAM 3 - Wide', 'CAM 4 - Extra'], camLinks: ['', '', '', ''],
     gfxFour: true, gfxSix: true, gfxWicket: true, gfxMilestone: true, gfxFreeHit: true, gfxMaiden: false, autoCards: true, cardAutoHide: 0,
     overlayPath: '', lastLive: '',
-    relayOn: false, relayTopic: '', pagesBase: ''
+    relayOn: false, relayTopic: '', pagesBase: '', ovFit: 'contain', ovZoom: '1', ovDebug: false
   }, LS.get('cls_cfg', {}));
   if (!CFG.relayTopic) CFG.relayTopic = 'cls' + Math.random().toString(36).slice(2, 8) + Math.random().toString(36).slice(2, 8);
   if (!CFG.pagesBase && window.CLS_PAGES_BASE) CFG.pagesBase = window.CLS_PAGES_BASE;
@@ -340,7 +340,14 @@
       done(btoa(s));
     }).catch(function () { done(btoa(unescape(encodeURIComponent(json)))); });
   }
-  function relayLink() { var base = (CFG.pagesBase || '').trim(); if (!base) return ''; if (!/\/$/.test(base)) base += '/'; return base + 'overlay.html?relay=' + encodeURIComponent(CFG.relayTopic); }
+  function ovParams() {
+    var q = [];
+    if (CFG.ovFit && CFG.ovFit !== 'contain') q.push('fit=' + CFG.ovFit);
+    if (CFG.ovZoom && +CFG.ovZoom !== 1) q.push('zoom=' + CFG.ovZoom);
+    if (CFG.ovDebug) q.push('debug=1');
+    return q;
+  }
+  function relayLink() { var base = (CFG.pagesBase || '').trim(); if (!base) return ''; if (!/\/$/.test(base)) base += '/'; return base + 'overlay.html?' + ['relay=' + encodeURIComponent(CFG.relayTopic)].concat(ovParams()).join('&'); }
   function renderLive() {
     if (!ANDROID) return;
     var st = {}, net = { ips: [], port: 8080 };
@@ -351,7 +358,8 @@
       (st.version ? '<br><small>App v' + esc(st.version) + '</small>' : '');
     var ips = (net.ips || []).filter(function (x) { return !/^(rmnet|ccmni|dummy|v4-)/.test(x.name); });
     $('liveLinks').innerHTML = ips.length ? ips.map(function (x, i) {
-      var url = 'http://' + x.ip + ':' + (net.port || 8080) + '/overlay.html';
+      var qp = ovParams();
+      var url = 'http://' + x.ip + ':' + (net.port || 8080) + '/overlay.html' + (qp.length ? '?' + qp.join('&') : '');
       return '<div class="linkrow"><small>Local link' + (ips.length > 1 ? ' (' + esc(x.name) + ')' : '') + '</small><code>' + esc(url) + '</code>' +
         '<div class="row gap"><button class="btn sm" data-copy="' + esc(url) + '">📋 Copy</button><button class="btn sm" data-share="' + esc(url) + '">📤 Share</button></div></div>';
     }).join('') : '<div class="note">⚠️ Phone kisi WiFi / hotspot se juda nahi hai. Camera phone ka hotspot ON karke is phone ko usse jodo.</div>';
@@ -978,6 +986,12 @@
     $('cfg_relayOn').checked = !!CFG.relayOn;
     $('cfg_relayOn').onchange = function () { CFG.relayOn = this.checked; saveAll(); lastRelayKey = ''; if (AB) AB.setRelayTopic(CFG.relayOn ? CFG.relayTopic : ''); broadcast(); renderLive(); };
     $('cfg_pagesBase').value = CFG.pagesBase || '';
+    $('cfg_ovFit').value = CFG.ovFit || 'contain';
+    $('cfg_ovZoom').value = String(CFG.ovZoom || '1');
+    $('cfg_ovDebug').checked = !!CFG.ovDebug;
+    $('cfg_ovFit').onchange = function () { CFG.ovFit = this.value; saveAll(); renderLive(); };
+    $('cfg_ovZoom').onchange = function () { CFG.ovZoom = this.value; saveAll(); renderLive(); };
+    $('cfg_ovDebug').onchange = function () { CFG.ovDebug = this.checked; saveAll(); renderLive(); };
     $('cfg_pagesBase').oninput = function () { CFG.pagesBase = this.value.trim(); saveAll(); renderLive(); };
     $('btnNewTopic').onclick = function () {
       if (!confirm('Naya secret code banane se purana online link band ho jayega. Aage badhein?')) return;

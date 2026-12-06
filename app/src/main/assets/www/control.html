@@ -211,6 +211,14 @@
       <div class="card">
         <h3>📡 Camera phone (Larix) ke liye link</h3>
         <div id="liveStatus" class="note"></div>
+        <div class="row gap wrap mt">
+          <label>Graphics fit
+            <select id="cfg_ovFit"><option value="contain">Normal (shape same)</option><option value="stretch">Poori screen bharo (stretch)</option><option value="cover">Poori screen (kinare kat sakte)</option></select></label>
+          <label>Size
+            <select id="cfg_ovZoom"><option value="1">100%</option><option value="0.95">95%</option><option value="0.9">90%</option><option value="0.85">85%</option><option value="1.05">105%</option><option value="1.1">110%</option></select></label>
+        </div>
+        <label class="chk mt"><input type="checkbox" id="cfg_ovDebug"> Test frame dikhao (size check karne ke liye — live se pehle hata dena)</label>
+        <div class="note mt">Fit ya size badalne ke baad link <b>dobara copy karke</b> Larix me lagana padega.</div>
         <div id="liveLinks" class="mt"></div>
         <div class="row gap wrap mt"><button class="btn" id="btnRestartSrv">↻ Server restart</button><button class="btn" id="btnLivePreview">👁 Graphics preview</button></div>
         <h3 class="mt">🌐 Online backup link <small>— sirf tab jab Larix local link na chalaye</small></h3>
