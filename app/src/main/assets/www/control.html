@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cricket Live Studio — Control Panel</title>
+<link rel="stylesheet" href="css/control.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="logo">🏏</span><div><b>Cricket Live Studio</b><small>Score • Cameras • Replay • OBS</small></div></div>
+  <div class="mini" id="hdrScore"></div>
+  <div class="hdr-r">
+    <span class="chip-st" id="hdrObs" title="OBS connection"><i></i><span>OBS</span></span>
+    <span class="chip-st" id="hdrRb" title="Replay Buffer"><i></i><span>Replay</span></span>
+    <span class="chip-st" id="hdrScene" title="Live scene"><i></i><span>—</span></span>
+    <button class="btn sm" id="btnRec">● REC</button>
+    <button class="btn sm live" id="btnLive">GO LIVE</button>
+  </div>
+</header>
+<nav class="tabs" id="tabs">
+  <button data-tab="score" class="on">🏏 Score</button>
+  <button data-tab="cams">🎥 Cameras &amp; Replay</button>
+  <button data-tab="gfx">✨ Graphics</button>
+  <button data-tab="setup">📝 Match Setup</button>
+  <button data-tab="points">🏆 Points Table</button>
+  <button data-tab="obs">⚙️ OBS &amp; Help</button>
+  <button data-tab="live" class="android-only">📡 Live (Larix)</button>
+</nav>
+
+<main>
+  <!-- ================= SCORE ================= -->
+  <section id="tab-score" class="tab on">
+    <div class="score-grid">
+      <div class="col-l">
+        <div class="card" id="liveBox"></div>
+        <div class="card" id="padBox"></div>
+      </div>
+      <div class="col-r">
+        <div class="card" id="scBox"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= CAMERAS & REPLAY ================= -->
+  <section id="tab-cams" class="tab">
+    <div class="grid2">
+      <div class="card">
+        <h3>Live camera switch <small>(F1–F8 shortcut)</small></h3>
+        <div id="sceneGrid" class="scene-grid"></div>
+        <div class="row gap mt"><button class="btn" id="btnRefreshScenes">↻ Scenes refresh</button><button class="btn red" id="btnBackLive">⟲ Back to live</button></div>
+      </div>
+      <div class="card">
+        <h3>Instant replay</h3>
+        <div class="rp-now"><button class="btn big red" id="btnReplayNow">▶ REPLAY NOW <small>(R)</small></button><div id="rbStatus" class="note"></div></div>
+        <div class="form">
+          <label class="chk"><input type="checkbox" id="cfg_autoReplay"> 4 / 6 / wicket pe <b>automatic replay</b></label>
+          <div class="row gap">
+            <label class="chk"><input type="checkbox" id="cfg_rpFour"> Four</label>
+            <label class="chk"><input type="checkbox" id="cfg_rpSix"> Six</label>
+            <label class="chk"><input type="checkbox" id="cfg_rpWicket"> Wicket</label>
+          </div>
+          <label>Slow motion speed
+            <select id="cfg_slowPct"><option value="25">25% (super slow)</option><option value="50">50% (slow)</option><option value="75">75%</option><option value="100">100% (normal)</option></select></label>
+          <label>Replay length (last kitne second dikhane hain) <span class="val" id="v_replayLen"></span>
+            <input type="range" id="cfg_replayLen" min="4" max="15" step="1"></label>
+          <label>Graphic ke baad replay kitni der me shuru ho (sec) <span class="val" id="v_gfxDelay"></span>
+            <input type="range" id="cfg_gfxDelay" min="0" max="6" step="0.5"></label>
+          <div class="row gap">
+            <label>Replay scene ka naam<input id="cfg_replayScene"></label>
+            <label>Replay media source<input id="cfg_replayInput"></label>
+          </div>
+          <div class="note">OBS → Settings → Output → <b>Replay Buffer</b> ON karo, max time <b>15 sec</b>. Phir yahan "Start Replay Buffer" dabao.</div>
+          <button class="btn" id="btnStartRb">⏺ Start Replay Buffer</button>
+        </div>
+      </div>
+    </div>
+    <div class="card mt">
+      <h3>OBS Auto Setup <small>— ek click me saare scenes, overlay aur replay source ban jayenge</small></h3>
+      <div class="grid2">
+        <div class="form">
+          <label>Kitne cameras? <select id="cfg_camCount"><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
+          <div id="camRows"></div>
+          <div class="note">Phone camera: phone ke Chrome me <b>vdo.ninja</b> kholo → "Add your Camera to OBS" → Start. Jo <b>view link</b> mile (https://vdo.ninja/?view=…) wo yahan paste karo. Link khaali chhodoge to scene ban jayega, camera aap OBS me khud add kar sakte ho (DroidCam / USB webcam).</div>
+        </div>
+        <div class="form">
+          <label>Overlay file path <small>(apne-aap detect hota hai)</small><input id="cfg_overlayPath" placeholder="D:/Cricket-Live-Studio/overlay.html"></label>
+          <label>Break scene ka naam<input id="cfg_breakScene"></label>
+          <button class="btn big gold" id="btnAutoSetup">⚡ OBS me sab apne-aap set karo</button>
+          <pre class="log" id="setupLog">Pehle "OBS &amp; Help" tab se OBS connect karo.</pre>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= GRAPHICS ================= -->
+  <section id="tab-gfx" class="tab">
+    <div class="grid2">
+      <div class="card">
+        <h3>Full screen cards</h3>
+        <div class="card-btns" id="cardBtns"></div>
+        <div class="row gap mt">
+          <label>Kaunsi innings <select id="cardInn"><option value="">Current</option><option value="0">1st innings</option><option value="1">2nd innings</option></select></label>
+          <label>Auto-hide <select id="cfg_cardAutoHide"><option value="0">Nahi (khud hatao)</option><option value="8">8 sec</option><option value="12">12 sec</option><option value="20">20 sec</option></select></label>
+        </div>
+        <h3 class="mt">Auto graphics (score update hote hi)</h3>
+        <div class="row gap wrap">
+          <label class="chk"><input type="checkbox" id="cfg_gfxFour"> FOUR</label>
+          <label class="chk"><input type="checkbox" id="cfg_gfxSix"> SIX</label>
+          <label class="chk"><input type="checkbox" id="cfg_gfxWicket"> WICKET</label>
+          <label class="chk"><input type="checkbox" id="cfg_gfxMilestone"> 50 / 100</label>
+          <label class="chk"><input type="checkbox" id="cfg_gfxFreeHit"> FREE HIT</label>
+          <label class="chk"><input type="checkbox" id="cfg_gfxMaiden"> MAIDEN</label>
+          <label class="chk"><input type="checkbox" id="cfg_autoCards"> Innings break / result card</label>
+        </div>
+        <h3 class="mt">Test animation (score change nahi hoga)</h3>
+        <div class="row gap wrap" id="testBtns"></div>
+      </div>
+      <div class="card">
+        <h3>Overlay preview <small>(jaisa stream pe dikhega)</small></h3>
+        <div class="pv"><iframe id="pvFrame" src="overlay.html?bg=1" title="Overlay preview"></iframe></div>
+        <div class="form mt">
+          <label class="chk"><input type="checkbox" id="ui_bug"> Scorebug (neeche wali score patti)</label>
+          <label class="chk"><input type="checkbox" id="ui_showTitle"> Title (upar left)</label>
+          <label class="chk"><input type="checkbox" id="ui_showLastWkt"> Last wicket pill</label>
+          <div class="row gap">
+            <label>Title text<input id="ui_title" placeholder="Tournament ka naam"></label>
+            <label>Sub-title<input id="ui_subtitle" placeholder="Khaali = teams + venue"></label>
+          </div>
+          <label>Sponsor / message line<input id="ui_sponsor" placeholder="Powered by …"></label>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= SETUP ================= -->
+  <section id="tab-setup" class="tab">
+    <div class="card">
+      <h3>Match details</h3>
+      <div class="form grid3">
+        <label>Tournament / Match title<input id="m_title" placeholder="Thatta Premier League 2026 • Match 3"></label>
+        <label>Venue<input id="m_venue" placeholder="Thatta Ground, Mandi"></label>
+        <label>Overs per innings<input id="m_overs" type="number" min="1" max="50" value="20"></label>
+        <label>Players per side<input id="m_players" type="number" min="2" max="11" value="11"></label>
+        <label>Max overs per bowler <small>(0 = auto)</small><input id="m_maxbo" type="number" min="0" max="50" value="0"></label>
+        <label>Wide / No-ball penalty runs<div class="row gap"><input id="m_wdr" type="number" min="0" max="2" value="1"><input id="m_nbr" type="number" min="0" max="2" value="1"></div></label>
+        <label class="chk"><input type="checkbox" id="m_freehit" checked> No-ball ke baad FREE HIT</label>
+        <label class="chk"><input type="checkbox" id="m_topoints" checked> Result points table me jodo</label>
+      </div>
+    </div>
+    <div class="grid2 mt">
+      <div class="card team-card" data-t="0"></div>
+      <div class="card team-card" data-t="1"></div>
+    </div>
+    <div class="card mt">
+      <h3>Toss</h3>
+      <div class="form grid3">
+        <label>Toss kisne jeeta<select id="m_toss"><option value="0">Team A</option><option value="1">Team B</option></select></label>
+        <label>Kya chuna<select id="m_dec"><option value="bat">Batting</option><option value="bowl">Bowling</option></select></label>
+        <div class="row gap end">
+          <button class="btn big gold" id="btnNewMatch">▶ NEW MATCH START</button>
+        </div>
+      </div>
+      <div class="row gap mt wrap">
+        <button class="btn" id="btnSaveTeams">💾 Current match me naam/colour update karo</button>
+        <button class="btn" id="btnDemo">🧪 Practice demo match load karo</button>
+        <button class="btn" id="btnExport">⬇ Match save (file)</button>
+        <label class="btn file">⬆ Match load (file)<input type="file" id="fileImport" accept=".json"></label>
+      </div>
+      <div class="card sub mt" id="reviseBox">
+        <h3>Rain / overs kam hue? <small>(current innings)</small></h3>
+        <div class="row gap"><label>Naye overs<input id="rv_overs" type="number" min="1"></label><label>Naya target (2nd innings)<input id="rv_target" type="number" min="1"></label><button class="btn" id="btnRevise">Apply</button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= POINTS ================= -->
+  <section id="tab-points" class="tab">
+    <div class="grid2">
+      <div class="card">
+        <h3>Points table <small>(NRR apne-aap calculate)</small></h3>
+        <label>Table title<input id="pts_title" placeholder="Thatta Premier League 2026"></label>
+        <div id="ptsTable" class="mt"></div>
+        <div class="row gap mt"><button class="btn gold" id="btnShowPts">📺 Stream pe dikhao</button><button class="btn" id="btnAddCur">+ Current match result jodo</button></div>
+      </div>
+      <div class="card">
+        <h3>Matches</h3>
+        <div id="ptsMatches"></div>
+        <h3 class="mt">Manual match jodo</h3>
+        <div class="form grid-pts">
+          <label>Team (pehle batting)<input id="pm_a" list="dlTeams"></label>
+          <label>Runs<input id="pm_ar" type="number" min="0"></label>
+          <label>Overs (e.g. 19.4)<input id="pm_ao" placeholder="20"></label>
+          <label class="chk"><input type="checkbox" id="pm_aao"> All out</label>
+          <label>Team (chase)<input id="pm_b" list="dlTeams"></label>
+          <label>Runs<input id="pm_br" type="number" min="0"></label>
+          <label>Overs<input id="pm_bo" placeholder="18.2"></label>
+          <label class="chk"><input type="checkbox" id="pm_bao"> All out</label>
+          <label>Match overs (quota)<input id="pm_q" type="number" value="20"></label>
+          <label>Result<select id="pm_res"><option value="auto">Runs se apne-aap</option><option value="nr">No result</option></select></label>
+        </div>
+        <datalist id="dlTeams"></datalist>
+        <button class="btn mt" id="btnAddMatch">+ Match jodo</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= LIVE (Android + Larix) ================= -->
+  <section id="tab-live" class="tab">
+    <div class="grid2">
+      <div class="card">
+        <h3>📡 Camera phone (Larix) ke liye link</h3>
+        <div id="liveStatus" class="note"></div>
+        <div id="liveLinks" class="mt"></div>
+        <div class="row gap wrap mt"><button class="btn" id="btnRestartSrv">↻ Server restart</button><button class="btn" id="btnLivePreview">👁 Graphics preview</button></div>
+        <h3 class="mt">🌐 Online backup link <small>— sirf tab jab Larix local link na chalaye</small></h3>
+        <div class="form">
+          <label class="chk"><input type="checkbox" id="cfg_relayOn"> Online backup ON (dono phone pe internet chahiye)</label>
+          <label>GitHub Pages address<input id="cfg_pagesBase" placeholder="https://USERNAME.github.io/cricket-live-android/"></label>
+          <div id="relayBox"></div>
+          <button class="btn sm" id="btnNewTopic">🔑 Naya secret code banao</button>
+        </div>
+      </div>
+      <div class="card help">
+        <h3>Larix me ek baar setup</h3>
+        <ol>
+          <li><b>Camera phone</b> pe Play Store se <b>Larix Broadcaster</b> install karo.</li>
+          <li>Camera phone ka <b>Hotspot ON</b> karo, aur is scorer phone ka WiFi us hotspot se jodo. (Camera phone apne mobile data se live karega.)</li>
+          <li>Upar wala <b>Local link</b> "Share" karke camera phone pe bhejo (WhatsApp) aur copy karo.</li>
+          <li>Larix → ⚙️ Settings → <b>Overlays</b> → <b>+</b> → <b>Web widget</b> → link paste → size <b>poori screen</b> → ON.</li>
+          <li>YouTube Studio → <b>Go live → Stream</b> → Stream URL aur Stream key copy karo.<br>Larix → Settings → <b>Connections → +</b> → URL: <code>rtmp://a.rtmp.youtube.com/live2/</code><i>STREAM-KEY</i></li>
+          <li>Larix → Video: <b>1280×720</b>, landscape, bitrate <b>2500–3500 kbps</b>.</li>
+          <li>Upar status me <b>"Camera phone juda hai ✅"</b> dikhe to ready. Larix me laal button = LIVE.</li>
+        </ol>
+        <div class="note mt"><b>Facebook:</b> Larix URL = <code>rtmps://live-api-s.facebook.com:443/rtmp/</code><i>STREAM-KEY</i><br><b>Score phone</b> ko charging pe rakho. App ko background me bhejoge tab bhi score jaata rahega (notification dikhega).</div>
+        <h3 class="mt">Data</h3>
+        <div class="row gap wrap"><button class="btn" id="btnShareScore">📤 Scorecard share (WhatsApp)</button><button class="btn red" id="btnReset2">🗑 Sab data reset</button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= OBS & HELP ================= -->
+  <section id="tab-obs" class="tab">
+    <div class="grid2">
+      <div class="card">
+        <h3>OBS connection</h3>
+        <div class="form">
+          <div class="row gap"><label>Host<input id="cfg_host"></label><label>Port<input id="cfg_port" type="number"></label></div>
+          <label>Password<input id="cfg_password" type="password" placeholder="OBS WebSocket password"></label>
+          <label class="chk"><input type="checkbox" id="cfg_autoConnect"> App khulte hi apne-aap connect karo</label>
+          <div class="row gap"><button class="btn gold" id="btnConnect">🔌 Connect</button><button class="btn" id="btnDisconnect">Disconnect</button></div>
+          <div id="obsInfo" class="note"></div>
+        </div>
+      </div>
+      <div class="card help">
+        <h3>Jaldi setup (5 step) <small><a href="Setup-Guide.html" target="_blank" style="color:var(--gold)">📖 Poori Hindi guide kholo</a></small></h3>
+        <ol>
+          <li><b>OBS</b> kholo → <b>Tools → WebSocket Server Settings</b> → "Enable WebSocket server" ✔ → password set karo → wahi password yahan daalo → Connect.</li>
+          <li><b>Settings → Output → Replay Buffer</b> ✔ Enable, maximum time <b>15 sec</b>.</li>
+          <li><b>Cameras &amp; Replay</b> tab → phone camera links paste → <b>⚡ Auto Setup</b>.</li>
+          <li><b>Match Setup</b> tab → teams, players, overs, toss → <b>NEW MATCH START</b>.</li>
+          <li>OBS <b>Settings → Stream</b> me YouTube/Facebook stream key daalo → upar <b>GO LIVE</b>.</li>
+        </ol>
+        <h3 class="mt">Keyboard shortcuts (Score tab)</h3>
+        <div class="keys">
+          <span><kbd>0</kbd>–<kbd>6</kbd> runs</span><span><kbd>W</kbd> wicket</span><span><kbd>D</kbd> wide</span><span><kbd>Shift</kbd>+<kbd>D</kbd> wide + runs</span>
+          <span><kbd>N</kbd> no-ball</span><span><kbd>B</kbd> bye</span><span><kbd>L</kbd> leg bye</span><span><kbd>S</kbd> strike swap</span>
+          <span><kbd>Z</kbd> undo</span><span><kbd>R</kbd> replay</span><span><kbd>M</kbd> more options</span><span><kbd>F1</kbd>–<kbd>F8</kbd> camera</span>
+        </div>
+        <h3 class="mt">Data</h3>
+        <div class="row gap wrap"><button class="btn" id="btnCopyScore">📋 Scorecard copy (WhatsApp)</button><button class="btn red" id="btnReset">🗑 Sab data reset</button></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="modal" class="modal hide"><div class="mbox" id="mbox"></div></div>
+<div id="toasts"></div>
+
+<script>window.CLS_PAGES_BASE="https://buzzhimachal-collab.github.io/cricket-live-android/";</script>
+<script src="js/engine.js"></script>
+<script src="js/obs.js"></script>
+<script src="js/demo.js"></script>
+<script src="js/control.js"></script>
+</body>
+</html>

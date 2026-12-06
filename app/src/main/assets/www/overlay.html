@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cricket Live Studio — Overlay</title>
+<style>
+@font-face{font-family:'BC';src:url('fonts/barlow-condensed-latin-500-normal.woff2') format('woff2');font-weight:500}
+@font-face{font-family:'BC';src:url('fonts/barlow-condensed-latin-600-normal.woff2') format('woff2');font-weight:600}
+@font-face{font-family:'BC';src:url('fonts/barlow-condensed-latin-700-normal.woff2') format('woff2');font-weight:700}
+@font-face{font-family:'BC';src:url('fonts/barlow-condensed-latin-800-normal.woff2') format('woff2');font-weight:800}
+@font-face{font-family:'Anton';src:url('fonts/anton-latin-400-normal.woff2') format('woff2');font-weight:400}
+:root{
+  --a:#1565C0; --a2:#0b3266; --b:#C62828; --b2:#631414; --gold:#F5B041; --gold2:#FFD27A; --cyan:#00E5FF; --pine:#1E8449;
+  --ink:#070C1C; --ink2:#0E1630; --ink3:#16213F; --line:rgba(255,255,255,.09); --mute:#9FB0D6;
+}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent;color:#fff;
+  font-family:'BC','Barlow Condensed','Segoe UI',Arial,sans-serif;-webkit-font-smoothing:antialiased}
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;overflow:hidden;transform-origin:0 0}
+body.bg #stage{background:
+  repeating-linear-gradient(90deg,rgba(255,255,255,.035) 0 160px,transparent 160px 320px),
+  radial-gradient(ellipse at 50% 35%,#4f8a3a 0%,#2f6a2a 45%,#1d4a1e 100%)}
+body.bg #stage::before{content:'';position:absolute;left:820px;top:150px;width:280px;height:760px;background:linear-gradient(#cbb07a,#b89a62);opacity:.55;border-radius:6px}
+.hide{display:none!important}
+.num{font-variant-numeric:tabular-nums}
+
+/* ---------- Title bug ---------- */
+#title{position:absolute;left:46px;top:38px;display:flex;align-items:stretch;height:52px;border-radius:10px;overflow:hidden;
+  box-shadow:0 10px 30px rgba(0,0,0,.35);transition:opacity .5s, transform .5s}
+#title .t1{background:linear-gradient(135deg,var(--gold),#E39A2A);color:#1a1205;font-weight:800;font-size:26px;letter-spacing:1px;padding:0 18px;display:flex;align-items:center;text-transform:uppercase}
+#title .t2{background:rgba(7,12,28,.88);font-weight:600;font-size:22px;padding:0 18px;display:flex;align-items:center;color:#dfe7ff;letter-spacing:.5px}
+#title.off{opacity:0;transform:translateY(-20px)}
+
+/* ---------- Scorebug ---------- */
+#bug{position:absolute;left:50%;bottom:36px;width:1740px;transform:translateX(-50%);transition:transform .55s cubic-bezier(.2,.9,.2,1),opacity .4s}
+#bug.off{transform:translate(-50%,160px);opacity:0}
+.strip{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:8px;height:40px}
+.pill{display:inline-flex;align-items:center;gap:10px;height:38px;padding:0 18px;border-radius:9px;background:rgba(7,12,28,.9);
+  font-weight:700;font-size:23px;letter-spacing:.6px;box-shadow:0 8px 24px rgba(0,0,0,.3);border:1px solid var(--line)}
+.pill b{color:var(--gold)}
+.pill .sep{width:6px;height:6px;border-radius:50%;background:var(--gold);opacity:.8}
+.pill.fh{background:linear-gradient(135deg,#FF6D00,#FFB300);color:#1b0e00;border:0;animation:pulse 1s ease-in-out infinite}
+.pill.chase{background:linear-gradient(135deg,rgba(7,12,28,.94),rgba(22,33,63,.94))}
+.pill.res{background:linear-gradient(135deg,var(--pine),#27AE60);border:0}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+.bar{display:flex;height:96px;border-radius:14px;overflow:hidden;background:linear-gradient(180deg,#121B38 0%,#080E22 100%);
+  box-shadow:0 18px 50px rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.08);position:relative}
+.bar::after{content:'';position:absolute;left:0;right:0;top:0;height:2px;background:linear-gradient(90deg,var(--a),var(--gold) 50%,var(--b))}
+.tm{width:178px;flex:none;background:linear-gradient(135deg,var(--a),var(--a2));display:flex;flex-direction:column;justify-content:center;padding-left:24px;position:relative}
+.tm .s{font-family:'Anton','BC',sans-serif;font-size:42px;letter-spacing:2px;line-height:1}
+.tm .v{font-weight:600;font-size:18px;opacity:.85;margin-top:4px;letter-spacing:1px}
+.sc{width:270px;flex:none;display:flex;align-items:center;gap:14px;padding:0 20px;background:rgba(255,255,255,.035)}
+.sc .r{font-family:'Anton','BC',sans-serif;font-size:56px;line-height:1;letter-spacing:1px}
+.sc .o{display:flex;flex-direction:column;line-height:1.05}
+.sc .o b{font-size:30px;color:var(--gold);font-weight:800}
+.sc .o i{font-style:normal;font-size:17px;color:var(--mute);font-weight:600}
+.bt{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:6px;padding:0 24px;border-left:1px solid var(--line)}
+.bt .row{display:flex;align-items:baseline;gap:10px;font-size:27px;font-weight:600;color:#c9d4f2}
+.bt .row .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bt .row b{font-size:30px;font-weight:800;color:#fff}
+.bt .row i{font-style:normal;font-size:20px;color:var(--mute);width:52px}
+.bt .row.on{color:#fff}
+.bt .row.on .nm::before{content:'';display:inline-block;width:0;height:0;border-left:13px solid var(--gold);border-top:8px solid transparent;border-bottom:8px solid transparent;margin-right:10px;transform:translateY(-2px)}
+.bt .row.off .nm{padding-left:23px}
+.bw{width:330px;flex:none;display:flex;flex-direction:column;justify-content:center;padding:0 22px;border-left:1px solid var(--line);background:rgba(255,255,255,.02)}
+.bw .nm{font-size:22px;font-weight:600;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.4px}
+.bw .fg{display:flex;align-items:baseline;gap:10px}
+.bw .fg b{font-size:36px;font-weight:800}
+.bw .fg i{font-style:normal;font-size:22px;color:var(--mute);font-weight:600}
+.ov{width:400px;flex:none;display:flex;align-items:center;gap:8px;padding:0 18px;border-left:1px solid var(--line);overflow:hidden}
+.ov .lab{font-size:15px;color:var(--mute);font-weight:700;letter-spacing:1.5px;writing-mode:vertical-rl;transform:rotate(180deg);margin-right:4px}
+.chip{min-width:42px;height:42px;padding:0 6px;border-radius:21px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:21px;
+  background:#26324F;color:#fff;flex:none}
+.ov .chip:last-of-type{animation:chipIn .35s ease-out}
+.chip.dot{background:#1B2440;color:#7d8bb0}
+.chip.run{background:#2B3A63}
+.chip.four{background:linear-gradient(135deg,#1E88E5,#00B8D4)}
+.chip.six{background:linear-gradient(135deg,#8E24AA,#F5B041)}
+.chip.wk{background:linear-gradient(135deg,#D50000,#FF5252)}
+.chip.ext{background:#3d2e10;color:var(--gold2);font-size:17px}
+@keyframes chipIn{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
+
+/* ---------- Event cards ---------- */
+#evt{position:absolute;left:0;top:300px;width:1920px;height:420px;pointer-events:none}
+.ev{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+.ev .rays{position:absolute;left:50%;top:50%;width:1300px;height:1300px;margin:-650px 0 0 -650px;border-radius:50%;
+  background:repeating-conic-gradient(rgba(255,255,255,.16) 0 6deg,transparent 6deg 18deg);
+  -webkit-mask:radial-gradient(circle,#000 0,#000 25%,transparent 62%);mask:radial-gradient(circle,#000 0,#000 25%,transparent 62%);
+  animation:spin 6s linear infinite, raysIn .5s ease-out}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes raysIn{from{opacity:0;transform:scale(.4)}to{opacity:1}}
+.ev .band{position:relative;width:1560px;height:250px;transform:skewX(-10deg);border-radius:18px;overflow:hidden;
+  box-shadow:0 30px 80px rgba(0,0,0,.55);animation:bandIn .5s cubic-bezier(.2,1.2,.3,1) both}
+.ev .band::before{content:'';position:absolute;inset:0;background:linear-gradient(105deg,transparent 30%,rgba(255,255,255,.35) 45%,transparent 60%);transform:translateX(-100%);animation:shine 1.4s .35s ease-out}
+.ev .inner{position:absolute;inset:0;transform:skewX(10deg);display:flex;align-items:center;justify-content:center;gap:46px;padding:0 70px}
+.ev .big{font-family:'Anton','BC',sans-serif;font-size:220px;line-height:.9;letter-spacing:6px;
+  background:linear-gradient(180deg,#fff 0%,#fff 45%,var(--gold2) 60%,var(--gold) 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 8px 0 rgba(0,0,0,.25));animation:pop .55s .12s cubic-bezier(.2,1.6,.3,1) both}
+.ev .side{display:flex;flex-direction:column;gap:6px;max-width:760px;animation:slideUp .5s .3s ease-out both}
+.ev .side .n{font-size:58px;font-weight:800;line-height:1;text-transform:uppercase;letter-spacing:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ev .side .h{font-size:34px;font-weight:600;color:rgba(255,255,255,.88)}
+.ev .side .k{display:flex;gap:12px;margin-top:6px;flex-wrap:wrap}
+.ev .side .k span{background:rgba(0,0,0,.28);padding:6px 16px;border-radius:8px;font-size:28px;font-weight:700}
+.ev .side .k span b{color:var(--gold2)}
+.ev.out-anim .band{animation:bandOut .45s ease-in both}
+.ev.out-anim .rays{animation:fadeOut .4s ease-in both}
+@keyframes bandIn{from{transform:skewX(-10deg) scaleX(0);opacity:0}to{transform:skewX(-10deg) scaleX(1);opacity:1}}
+@keyframes bandOut{to{transform:skewX(-10deg) translateX(140px) scaleY(.2);opacity:0}}
+@keyframes fadeOut{to{opacity:0}}
+@keyframes pop{from{transform:scale(1.9);opacity:0;filter:blur(12px)}to{transform:scale(1);opacity:1}}
+@keyframes slideUp{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+@keyframes shine{to{transform:translateX(100%)}}
+.ev.six .band{background:linear-gradient(120deg,#3B0A57 0%,#7B1FA2 40%,#C2185B 100%)}
+.ev.four .band{background:linear-gradient(120deg,#0D2B6B 0%,#1565C0 45%,#00ACC1 100%)}
+.ev.four .big{background:linear-gradient(180deg,#fff 0%,#fff 50%,#B3F5FF 70%,var(--cyan) 100%);-webkit-background-clip:text;background-clip:text}
+.ev.wicket .band{background:linear-gradient(120deg,#3a0000 0%,#B71C1C 45%,#FF1744 100%)}
+.ev.wicket .big{background:linear-gradient(180deg,#fff,#ffd6d6);-webkit-background-clip:text;background-clip:text;font-size:200px}
+.ev.fifty .band,.ev.hundred .band{background:linear-gradient(120deg,#1a1203 0%,#5D4037 35%,#B8860B 100%)}
+.ev.freehit .band,.ev.maiden .band,.ev.retired .band{height:170px;width:1100px}
+.ev.freehit .band{background:linear-gradient(120deg,#E65100,#FF9100,#FFC400)}
+.ev.freehit .big,.ev.maiden .big,.ev.retired .big{font-size:120px}
+.ev.freehit .big{background:linear-gradient(180deg,#fff,#fff3d6);-webkit-background-clip:text;background-clip:text}
+.ev.maiden .band{background:linear-gradient(120deg,#004D40,#00897B,#26A69A)}
+.ev.retired .band{background:linear-gradient(120deg,#263238,#455A64,#607D8B)}
+.ev.innings .band,.ev.result .band{background:linear-gradient(120deg,var(--ink) 0%,var(--a2) 55%,var(--a) 100%)}
+.ev.innings .big,.ev.result .big{font-size:150px}
+.confetti{position:absolute;left:50%;top:50%;width:14px;height:22px;border-radius:3px;opacity:0}
+
+/* ---------- Replay ---------- */
+#replay{position:absolute;right:46px;top:38px;display:flex;align-items:stretch;height:66px;border-radius:12px;overflow:hidden;box-shadow:0 14px 40px rgba(0,0,0,.45);
+  transition:transform .45s cubic-bezier(.2,1,.3,1),opacity .35s}
+#replay.off{transform:translateX(130%);opacity:0}
+#replay .r1{background:linear-gradient(135deg,#D50000,#FF3D00);display:flex;align-items:center;gap:14px;padding:0 24px;font-family:'Anton','BC',sans-serif;font-size:34px;letter-spacing:3px;position:relative;overflow:hidden}
+#replay .r1::after{content:'';position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.35) 50%,transparent 70%);animation:sweep 2.2s linear infinite}
+#replay .dot{width:16px;height:16px;border-radius:50%;background:#fff;animation:blink 1s infinite}
+#replay .r2{background:rgba(7,12,28,.92);display:flex;align-items:center;padding:0 20px;font-weight:800;font-size:24px;letter-spacing:2px;color:var(--gold)}
+@keyframes sweep{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+@keyframes blink{50%{opacity:.25}}
+#frame{position:absolute;inset:18px;border:3px solid rgba(255,61,0,.0);border-radius:18px;transition:border-color .4s;pointer-events:none}
+#frame.on{border-color:rgba(255,61,0,.55)}
+
+/* ---------- Full cards ---------- */
+#cardWrap{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(3,6,16,.55);transition:opacity .45s}
+#cardWrap.off{opacity:0;pointer-events:none}
+.card{width:1500px;max-height:900px;border-radius:20px;overflow:hidden;background:linear-gradient(180deg,rgba(14,22,48,.97),rgba(7,12,28,.97));
+  box-shadow:0 40px 100px rgba(0,0,0,.6);border:1px solid rgba(255,255,255,.08);animation:cardIn .55s cubic-bezier(.2,1,.3,1) both}
+@keyframes cardIn{from{transform:translateY(60px) scale(.96);opacity:0}to{transform:none;opacity:1}}
+.card .hd{display:flex;align-items:center;justify-content:space-between;padding:0 40px;height:110px;
+  background:linear-gradient(120deg,var(--c2),var(--c));position:relative}
+.card .hd::after{content:'';position:absolute;left:0;right:0;bottom:0;height:4px;background:linear-gradient(90deg,var(--gold),transparent)}
+.card .hd .l{display:flex;flex-direction:column}
+.card .hd .k{font-size:24px;font-weight:700;letter-spacing:4px;color:rgba(255,255,255,.8);text-transform:uppercase}
+.card .hd .t{font-family:'Anton','BC',sans-serif;font-size:50px;letter-spacing:2px;line-height:1.05;text-transform:uppercase}
+.card .hd .s{font-family:'Anton','BC',sans-serif;font-size:62px;letter-spacing:1px}
+.card .hd .s small{font-family:'BC';font-size:28px;font-weight:700;color:var(--gold2);margin-left:10px}
+.card table{width:100%;border-collapse:collapse;font-size:30px}
+.card th{font-size:21px;letter-spacing:2px;color:var(--mute);font-weight:700;text-align:right;padding:16px 22px 10px;text-transform:uppercase}
+.card th:first-child,.card td:first-child{text-align:left;padding-left:40px}
+.card td{padding:10px 22px;text-align:right;font-weight:700;border-top:1px solid var(--line)}
+.card td.nm{font-weight:700;white-space:nowrap;max-width:430px;overflow:hidden;text-overflow:ellipsis}
+.card td.how{text-align:left;font-weight:500;color:var(--mute);font-size:25px;white-space:nowrap;max-width:420px;overflow:hidden;text-overflow:ellipsis}
+.card td.big{color:#fff;font-size:34px;font-weight:800}
+.card tr.live td.nm{color:var(--gold2)}
+.card tr.live td.nm::after{content:'*';color:var(--gold)}
+.card tr.dim td{color:#6f7da3}
+.card tr:nth-child(even) td{background:rgba(255,255,255,.02)}
+.card .ft{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:18px 40px 24px;border-top:1px solid var(--line);font-size:26px;font-weight:600;color:#cfd8f5}
+.card .ft b{color:#fff;font-weight:800}
+.card .ft .tot{font-family:'Anton','BC',sans-serif;font-size:40px;color:#fff;letter-spacing:1px}
+.card .fow{padding:0 40px 24px;font-size:22px;color:var(--mute);font-weight:600;line-height:1.5}
+.card .fow b{color:#dfe7ff}
+.sum{display:grid;grid-template-columns:1fr 1fr;gap:0}
+.sum .col{padding:20px 36px 26px}
+.sum .col+.col{border-left:1px solid var(--line)}
+.sum .th{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px;padding:10px 18px;border-radius:12px;background:linear-gradient(120deg,var(--c2),var(--c))}
+.sum .th .n{font-family:'Anton','BC';font-size:38px;letter-spacing:1px;text-transform:uppercase}
+.sum .th .s{font-family:'Anton','BC';font-size:44px}
+.sum .th .s small{font-family:'BC';font-size:24px;color:var(--gold2);font-weight:700;margin-left:6px}
+.sum .ln{display:flex;justify-content:space-between;font-size:28px;font-weight:700;padding:7px 4px;border-bottom:1px solid var(--line)}
+.sum .ln span:last-child{color:var(--gold2)}
+.sum .sub{font-size:19px;letter-spacing:3px;color:var(--mute);font-weight:700;margin:16px 4px 4px}
+.resline{text-align:center;padding:22px;font-family:'Anton','BC';font-size:44px;letter-spacing:2px;background:linear-gradient(90deg,transparent,rgba(245,176,65,.22),transparent);color:var(--gold2);text-transform:uppercase}
+.tgt{padding:46px 40px 50px;text-align:center}
+.tgt .k{font-size:34px;letter-spacing:10px;font-weight:700;color:var(--mute)}
+.tgt .v{font-family:'Anton','BC';font-size:230px;line-height:1;color:#fff;text-shadow:0 10px 0 rgba(0,0,0,.25);margin:8px 0 6px}
+.tgt .e{font-size:46px;font-weight:800;text-transform:uppercase}
+.tgt .e b{color:var(--gold)}
+.tgt .r{display:inline-flex;gap:26px;margin-top:22px}
+.tgt .r span{background:rgba(255,255,255,.06);padding:12px 26px;border-radius:12px;font-size:32px;font-weight:700;color:#dfe7ff}
+.tgt .r span b{color:var(--gold2)}
+.pts td:nth-child(2){text-align:left}
+.pts tr.top td{color:#fff}
+.pts td .badge{display:inline-flex;width:44px;height:44px;border-radius:10px;align-items:center;justify-content:center;background:#1c2748;font-weight:800}
+.pts tr:nth-child(-n+2) td .badge{background:linear-gradient(135deg,var(--gold),#E39A2A);color:#1a1205}
+/* Partnership lower third */
+#psh{position:absolute;left:50%;bottom:200px;transform:translateX(-50%);width:1100px;border-radius:14px;overflow:hidden;background:rgba(7,12,28,.94);
+  box-shadow:0 20px 60px rgba(0,0,0,.5);border:1px solid var(--line);transition:opacity .4s,transform .45s}
+#psh.off{opacity:0;transform:translate(-50%,40px)}
+#psh .hd{display:flex;justify-content:space-between;align-items:center;padding:14px 28px;background:linear-gradient(120deg,var(--a2),var(--a))}
+#psh .hd .k{font-family:'Anton','BC';font-size:34px;letter-spacing:3px}
+#psh .hd .v{font-family:'Anton','BC';font-size:44px}
+#psh .hd .v small{font-family:'BC';font-size:24px;font-weight:700;color:var(--gold2)}
+#psh .pb{display:flex;align-items:center;gap:18px;padding:18px 28px;font-size:28px;font-weight:700}
+#psh .pb .x{flex:1;height:16px;border-radius:8px;background:#1c2748;overflow:hidden;display:flex}
+#psh .pb .x i{display:block;height:100%}
+#psh .pb .nm{width:280px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#psh .pb .nm:last-child{text-align:right}
+#psh .pb .nm b{color:var(--gold2)}
+/* sponsor ticker */
+#spon{position:absolute;left:46px;top:100px;height:40px;display:flex;align-items:center;padding:0 16px;border-radius:8px;background:rgba(7,12,28,.78);font-size:21px;font-weight:600;color:#dfe7ff;letter-spacing:.6px;transition:opacity .4s}
+#spon.off{opacity:0}
+#wait{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:34px;font-weight:700;color:rgba(255,255,255,.75);background:rgba(7,12,28,.7);padding:18px 30px;border-radius:14px}
+</style>
+</head>
+<body>
+<div id="stage">
+<div id="frame"></div>
+<div id="title" class="off"><div class="t1"></div><div class="t2"></div></div>
+<div id="spon" class="off"></div>
+<div id="replay" class="off"><div class="r1"><span class="dot"></span><span id="rpText">ACTION REPLAY</span></div><div class="r2" id="rpSlow">SLOW MOTION</div></div>
+<div id="psh" class="off"></div>
+<div id="evt"></div>
+<div id="bug" class="off"></div>
+<div id="cardWrap" class="off"><div id="card"></div></div>
+<div id="wait" class="hide">Control Panel se data ka intezaar…</div>
+</div>
+
+<script src="js/engine.js"></script>
+<script src="js/obs.js"></script>
+<script src="js/demo.js"></script>
+<script>
+(function () {
+  'use strict';
+  var E = window.CricketEngine;
+  var P = null, lastT = 0;
+  var seen = {}, queue = [], playing = false, bootTime = Date.now(), gotFirst = false;
+  var Q = new URLSearchParams(location.search);
+  if (Q.get('bg')) document.body.classList.add('bg');
+  // scale the 1920x1080 design to whatever size the browser source / Larix widget is
+  function fit() {
+    var w = window.innerWidth || 1920, h = window.innerHeight || 1080;
+    var k = Math.min(w / 1920, h / 1080) || 1;
+    var st = document.getElementById('stage');
+    st.style.transform = 'translate(' + Math.round((w - 1920 * k) / 2) + 'px,' + Math.round((h - 1080 * k) / 2) + 'px) scale(' + k + ')';
+  }
+  window.addEventListener('resize', fit); fit();
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function setCls(el, cls, on) { el.classList.toggle(cls, !!on); }
+  // darker version of a hex colour, computed in JS so it works in older OBS browser sources
+  function shade(hex, k) {
+    var m = /^#?([0-9a-f]{6})$/i.exec(String(hex || '').trim());
+    if (!m) return '#0b1530';
+    var n = parseInt(m[1], 16), r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+    function h(x) { x = Math.round(x * k); return (x < 16 ? '0' : '') + x.toString(16); }
+    return '#' + h(r) + h(g) + h(b);
+  }
+  function cvars(color) { return '--c:' + color + ';--c2:' + shade(color, 0.45); }
+
+  // ---------------- receive ----------------
+  function receive(p) {
+    if (!p || !p.state) return;
+    if (p.t && p.t < lastT) return;
+    lastT = p.t || Date.now();
+    P = p;
+    $('wait').classList.add('hide');
+    try { render(); } catch (e) { console.error(e); }
+    try { pickEvents(); } catch (e) { console.error(e); }
+  }
+  // 1) OBS: control panel → obs-websocket → obs-browser "emit_event"
+  window.addEventListener('cricket-studio', function (e) { receive(e.detail); });
+  // 2) Preview iframe inside control panel
+  window.addEventListener('message', function (e) { if (e.data && e.data.__cls) receive(e.data.payload); });
+  // 3) Another Chrome tab (same computer)
+  try { var bc = new BroadcastChannel('cricket-live-studio'); bc.onmessage = function (e) { receive(e.data); }; } catch (e) { }
+  window.addEventListener('storage', function (e) { if (e.key === 'cls_live' && e.newValue) { try { receive(JSON.parse(e.newValue)); } catch (x) { } } });
+  try { var saved = localStorage.getItem('cls_live'); if (saved) receive(JSON.parse(saved)); } catch (e) { }
+  // 5) Android scorer app: this page is served by the scorer phone → live updates via Server-Sent Events
+  if (/^https?:$/.test(location.protocol) && !Q.get('relay')) {
+    var startSSE = function () {
+      var fails = 0, poll = null;
+      var es = new EventSource('events');
+      es.onmessage = function (e) { fails = 0; try { receive(JSON.parse(e.data)); } catch (x) { } };
+      es.onerror = function () {
+        if (++fails > 5 && !poll) { // fall back to polling if streaming keeps failing
+          poll = setInterval(function () { fetch('state', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { if (j && j.state) receive(j); }).catch(function () { }); }, 2500);
+        }
+      };
+    };
+    fetch('ping', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { if (j && j.app === 'cricket-live-scorer') startSSE(); }).catch(function () { });
+  }
+  // 6) Online backup: overlay.html?relay=TOPIC  (score comes compressed via ntfy.sh)
+  if (Q.get('relay')) {
+    var topic = Q.get('relay').replace(/[^A-Za-z0-9_-]/g, '');
+    var decode = function (b64) {
+      var bin = atob(b64), bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      if (b64.charAt(0) === 'e') return Promise.resolve(new TextDecoder().decode(bytes)); // plain JSON fallback ("ey…")
+      var ds = new DecompressionStream('gzip');
+      return new Response(new Blob([bytes]).stream().pipeThrough(ds)).text();
+    };
+    var handle = function (msg) { if (!msg || msg.event !== 'message' || !msg.message) return; decode(msg.message).then(function (t) { receive(JSON.parse(t)); }).catch(function (e) { console.error(e); }); };
+    fetch('https://ntfy.sh/' + topic + '/json?poll=1&since=30m', { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) {
+      var lines = t.trim().split('\n').filter(Boolean); if (lines.length) handle(JSON.parse(lines[lines.length - 1]));
+    }).catch(function () { }).then(function () {
+      var es2 = new EventSource('https://ntfy.sh/' + topic + '/sse');
+      es2.onmessage = function (e) { try { handle(JSON.parse(e.data)); } catch (x) { } };
+    });
+  }
+  // 4) Plan B: overlay connects to OBS itself  (overlay.html?ws=1&pw=PASSWORD&port=4455)
+  if (Q.get('ws') && window.OBSLink) {
+    var cli = new OBSLink.OBSClient();
+    var go = function () {
+      cli.connect({ host: Q.get('host') || 'localhost', port: +Q.get('port') || 4455, password: Q.get('pw') || '', subs: OBSLink.SUB.General })
+        .catch(function () { setTimeout(go, 3000); });
+    };
+    cli.on('CustomEvent', function (d) { if (d && d.cls) receive(d.cls); });
+    cli.on('disconnected', function () { setTimeout(go, 2000); });
+    go();
+  }
+
+  // ---------------- render ----------------
+  function render() {
+    var st = P.state, ui = P.ui || {};
+    var v = E.view(st);
+    if (!v) return;
+    document.documentElement.style.setProperty('--a', v.bat.color);
+    document.documentElement.style.setProperty('--a2', shade(v.bat.color, 0.5));
+    document.documentElement.style.setProperty('--b', v.bowl.color);
+    document.documentElement.style.setProperty('--b2', shade(v.bowl.color, 0.5));
+
+    // title
+    var tt = ui.title || st.match.title;
+    $('title').querySelector('.t1').textContent = tt || '';
+    $('title').querySelector('.t2').textContent = ui.subtitle || (st.match.teams[0].short + ' v ' + st.match.teams[1].short + (st.match.venue ? '  •  ' + st.match.venue : ''));
+    setCls($('title'), 'off', !(ui.showTitle !== false && tt));
+    $('spon').textContent = ui.sponsor || '';
+    setCls($('spon'), 'off', !ui.sponsor);
+
+    // replay
+    $('rpText').textContent = ui.replayText || 'ACTION REPLAY';
+    $('rpSlow').textContent = ui.replaySub || 'SLOW MOTION';
+    setCls($('replay'), 'off', !ui.replay);
+    setCls($('frame'), 'on', !!ui.replay);
+
+    renderBug(st, v, ui);
+    renderPship(st, v, ui);
+    renderCard(st, v, ui);
+  }
+
+  function batRow(b, on) {
+    if (!b) return '<div class="row off"><span class="nm" style="color:#6f7da3">— new batter —</span></div>';
+    return '<div class="row ' + (on ? 'on' : 'off') + '"><span class="nm">' + esc(b.name) + '</span><b class="num">' + b.runs + '</b><i class="num">(' + b.balls + ')</i></div>';
+  }
+
+  function renderBug(st, v, ui) {
+    var show = ui.bug !== false && v.started;
+    setCls($('bug'), 'off', !show);
+    if (!show) return;
+    var left = '', right = '';
+    if (v.freeHit) left = '<span class="pill fh">FREE HIT</span>';
+    else if (v.lastWkt && v.lastWkt.name && ui.showLastWkt) left = '<span class="pill">LAST WKT <b>' + esc(v.lastWkt.name) + ' ' + v.lastWkt.bat + '</b></span>';
+    if (st.match.status === 'done') right = '<span class="pill res">' + esc(st.match.result).toUpperCase() + '</span>';
+    else if (v.done && st.cur === 0) right = '<span class="pill chase">' + esc(st.match.teams[st.innings[1].bat].short) + ' NEED <b>' + st.innings[1].target + '</b> TO WIN</span>';
+    else if (v.target) {
+      right = '<span class="pill chase">' + (v.need > 0 ? ('NEED <b class="num">' + v.need + '</b> FROM <b class="num">' + v.ballsLeft + '</b> BALLS<span class="sep"></span>RRR <b class="num">' + v.rrr + '</b>') : 'TARGET REACHED') +
+        '<span class="sep"></span>TARGET <b class="num">' + v.target + '</b></span>';
+    } else {
+      right = '<span class="pill">CRR <b class="num">' + v.crr + '</b><span class="sep"></span>PROJECTED <b class="num">' + v.projected + '</b>' + (v.extras ? '<span class="sep"></span>EXTRAS <b class="num">' + v.extras + '</b>' : '') + '</span>';
+    }
+    var chips = (v.thisOver.length ? v.thisOver : []).slice(-7).map(function (c) { return '<span class="chip ' + c.c + '">' + esc(c.l === '0' ? '•' : c.l) + '</span>'; }).join('');
+    if (!chips && v.lastOver) chips = '<span style="color:var(--mute);font-size:21px;font-weight:700;letter-spacing:1px">LAST OVER: ' + v.lastOver.runs + ' RUNS</span>';
+    var bw = v.bowler;
+    var bugHtml =
+      '<div class="strip"><div>' + left + '</div><div>' + right + '</div></div>' +
+      '<div class="bar">' +
+      '<div class="tm"><div class="s">' + esc(v.bat.short) + '</div><div class="v">v ' + esc(v.bowl.short) + '</div></div>' +
+      '<div class="sc"><div class="r num">' + v.runs + '-' + v.wkts + '</div><div class="o"><b class="num">' + v.overs + '</b><i>OF ' + v.oversLimit + ' OV</i></div></div>' +
+      '<div class="bt">' + batRow(v.striker, true) + batRow(v.nonStriker, false) + '</div>' +
+      '<div class="bw"><div class="nm">' + (bw ? esc(bw.name) : (v.done ? 'INNINGS COMPLETE' : 'NEW OVER')) + '</div>' +
+      (bw ? '<div class="fg"><b class="num">' + bw.wkts + '-' + bw.runs + '</b><i class="num">' + E.oversStr(bw.balls) + ' ov</i></div>' : '') + '</div>' +
+      '<div class="ov"><span class="lab">THIS OVER</span>' + chips + '</div>' +
+      '</div>';
+    if ($('bug')._h !== bugHtml) { $('bug').innerHTML = bugHtml; $('bug')._h = bugHtml; } // only touch DOM when something changed
+  }
+
+  function renderPship(st, v, ui) {
+    var on = ui.card === 'partnership' && v.started;
+    setCls($('psh'), 'off', !on);
+    if (!on) return;
+    var p = v.pship, parts = v.pshipParts, a = parts[0] || { name: '-', r: 0, b: 0 }, b = parts[1] || { name: '-', r: 0, b: 0 };
+    var tot = Math.max(1, a.r + b.r);
+    var ph = '<div class="hd"><span class="k">PARTNERSHIP</span><span class="v num">' + p.runs + ' <small>(' + p.balls + ' BALLS)</small></span></div>' +
+      '<div class="pb"><span class="nm">' + esc(a.name) + ' <b>' + a.r + '</b> (' + a.b + ')</span><span class="x"><i style="width:' + (a.r * 100 / tot) + '%;background:var(--gold)"></i><i style="width:' + (b.r * 100 / tot) + '%;background:var(--cyan)"></i></span><span class="nm">' + esc(b.name) + ' <b>' + b.r + '</b> (' + b.b + ')</span></div>';
+    if ($('psh')._h !== ph) { $('psh').innerHTML = ph; $('psh')._h = ph; }
+  }
+
+  function cardHead(k, t, s, color) {
+    return '<div class="hd" style="' + cvars(color) + '"><div class="l"><span class="k">' + esc(k) + '</span><span class="t">' + esc(t) + '</span></div><div class="s num">' + s + '</div></div>';
+  }
+
+  function innScore(inn) { return inn.runs + '-' + inn.wkts + ' <small>(' + E.oversStr(inn.balls) + ' OV)</small>'; }
+
+  function renderCard(st, v, ui) {
+    var c = ui.card;
+    var wrap = $('cardWrap');
+    if (!c || c === 'partnership') { wrap.classList.add('off'); wrap.dataset.k = ''; return; }
+    var idx = (ui.cardInn === 0 || ui.cardInn === 1) && st.innings[ui.cardInn] ? ui.cardInn : st.cur;
+    if (c === 'batting' || c === 'bowling') { if (!st.innings[idx] || !st.innings[idx].started) idx = st.cur > 0 && !st.innings[st.cur].started ? st.cur - 1 : st.cur; }
+    var html = '';
+    var M = st.match;
+    if (c === 'batting') {
+      var inn = st.innings[idx], team = M.teams[inn.bat];
+      var rows = inn.batters.map(function (b, i) {
+        var live = !inn.done && (i === inn.s || i === inn.ns);
+        return '<tr class="' + (live ? 'live' : '') + '"><td class="nm">' + esc(b.name) + '</td><td class="how">' + esc(b.out ? b.how : (b.retired ? 'retired hurt' : 'not out')) + '</td><td class="big num">' + b.runs + '</td><td class="num">' + b.balls + '</td><td class="num">' + b.f4 + '</td><td class="num">' + b.f6 + '</td><td class="num">' + E.f1(E.sr(b.runs, b.balls)) + '</td></tr>';
+      });
+      var ytb = E.yetToBat(st, idx).filter(function (n) { return !inn.batters.some(function (b) { return E.same(b.name, n); }); });
+      var e = inn.extras;
+      html = cardHead('Batting • ' + (idx + 1) + (idx ? 'nd' : 'st') + ' innings', team.name, innScore(inn), team.color) +
+        '<table><tr><th>Batter</th><th></th><th>R</th><th>B</th><th>4s</th><th>6s</th><th>SR</th></tr>' + rows.join('') + '</table>' +
+        (ytb.length ? '<div class="fow" style="padding-top:12px">Yet to bat: <b>' + esc(ytb.join(', ')) + '</b></div>' : '') +
+        '<div class="ft"><span>Extras <b>' + E.extrasTotal(inn) + '</b> &nbsp;(wd ' + e.wd + ', nb ' + e.nb + ', b ' + e.b + ', lb ' + e.lb + (e.pen ? ', pen ' + e.pen : '') + ')</span><span>Run rate <b>' + E.f2(E.rate(inn.runs, inn.balls)) + '</b></span><span class="tot num">TOTAL ' + inn.runs + '-' + inn.wkts + '</span></div>' +
+        (inn.fow.length ? '<div class="fow">Fall of wickets: ' + inn.fow.map(function (f) { return '<b>' + f.runs + '-' + f.w + '</b> (' + esc(f.name) + ', ' + f.ov + ')'; }).join(' • ') + '</div>' : '');
+    } else if (c === 'bowling') {
+      var inn2 = st.innings[idx], bteam = M.teams[inn2.bowl];
+      var brows = inn2.bowlers.map(function (b, i) {
+        var live = !inn2.done && i === inn2.bw;
+        return '<tr class="' + (live ? 'live' : '') + '"><td class="nm">' + esc(b.name) + '</td><td class="num">' + E.oversStr(b.balls) + '</td><td class="num">' + b.maidens + '</td><td class="num">' + b.runs + '</td><td class="big num">' + b.wkts + '</td><td class="num">' + E.f2(E.rate(b.runs, b.balls)) + '</td><td class="num">' + b.dots + '</td><td class="num">' + b.f4 + '</td><td class="num">' + b.f6 + '</td><td class="num">' + b.wd + '</td><td class="num">' + b.nb + '</td></tr>';
+      });
+      html = cardHead('Bowling • ' + (idx + 1) + (idx ? 'nd' : 'st') + ' innings', bteam.name, innScore(inn2), bteam.color) +
+        '<table><tr><th>Bowler</th><th>O</th><th>M</th><th>R</th><th>W</th><th>Econ</th><th>0s</th><th>4s</th><th>6s</th><th>Wd</th><th>Nb</th></tr>' + brows.join('') + '</table>' +
+        '<div class="ft"><span>' + esc(M.teams[inn2.bat].name) + ' batting</span><span class="tot num">' + inn2.runs + '-' + inn2.wkts + ' (' + E.oversStr(inn2.balls) + ')</span></div>';
+    } else if (c === 'summary') {
+      var cols = st.innings.filter(function (x) { return x && x.started; }).map(function (inn) {
+        var t = M.teams[inn.bat];
+        var bats = inn.batters.slice().sort(function (a, b) { return b.runs - a.runs || a.balls - b.balls; }).slice(0, 3);
+        var bowls = inn.bowlers.slice().sort(function (a, b) { return b.wkts - a.wkts || a.runs - b.runs; }).slice(0, 3);
+        return '<div class="col"><div class="th" style="' + cvars(t.color) + '"><span class="n">' + esc(t.name) + '</span><span class="s num">' + inn.runs + '-' + inn.wkts + '<small>(' + E.oversStr(inn.balls) + ')</small></span></div>' +
+          '<div class="sub">TOP BATTERS</div>' + bats.map(function (b) { return '<div class="ln"><span>' + esc(b.name) + (b.out ? '' : '*') + '</span><span class="num">' + b.runs + ' (' + b.balls + ')</span></div>'; }).join('') +
+          '<div class="sub">TOP BOWLERS (' + esc(M.teams[inn.bowl].short) + ')</div>' + bowls.map(function (b) { return '<div class="ln"><span>' + esc(b.name) + '</span><span class="num">' + b.wkts + '-' + b.runs + ' (' + E.oversStr(b.balls) + ')</span></div>'; }).join('') + '</div>';
+      });
+      var line = M.status === 'done' ? M.result : (v.target ? (v.equation || '') : (st.match.status === 'break' ? (M.teams[st.innings[1].bat].name + ' need ' + st.innings[1].target + ' to win') : ('CRR ' + v.crr + ' • Projected ' + v.projected)));
+      html = cardHead('Match summary', M.title || (M.teams[0].name + ' v ' + M.teams[1].name), '', '#14204A') +
+        '<div class="sum">' + cols.join('') + '</div>' + (line ? '<div class="resline">' + esc(line) + '</div>' : '');
+    } else if (c === 'target') {
+      var i1 = st.innings[1];
+      if (!i1) { html = cardHead('Target', 'First innings in progress', '', v.bat.color) + '<div class="tgt"><div class="e">' + esc(v.bat.name) + ' ' + v.runs + '-' + v.wkts + ' (' + v.overs + ')</div></div>'; }
+      else {
+        var chT = M.teams[i1.bat];
+        var bl = i1.oversLimit * 6 - i1.balls, need = Math.max(0, i1.target - i1.runs);
+        var rr = bl ? E.f2(need * 6 / bl) : '-';
+        html = cardHead(i1.started ? 'Equation' : 'Innings break', chT.name + ' chase', '', chT.color) +
+          '<div class="tgt"><div class="k">' + (i1.started ? 'NEED' : 'TARGET') + '</div><div class="v num">' + (i1.started ? need : i1.target) + '</div>' +
+          '<div class="e">' + esc(chT.name) + ' need <b>' + E.plural(need, 'run') + '</b> from <b>' + E.plural(bl, 'ball') + '</b></div>' +
+          '<div class="r"><span>Required rate <b>' + rr + '</b></span>' + (i1.started ? '<span>Score <b>' + i1.runs + '-' + i1.wkts + ' (' + E.oversStr(i1.balls) + ')</b></span>' : '<span>' + esc(M.teams[st.innings[0].bat].short) + ' <b>' + st.innings[0].runs + '-' + st.innings[0].wkts + ' (' + E.oversStr(st.innings[0].balls) + ')</b></span>') + '</div></div>';
+      }
+    } else if (c === 'points') {
+      var rowsP = (P.points || []).map(function (r, i) {
+        return '<tr class="' + (i < 2 ? 'top' : '') + '"><td><span class="badge">' + (i + 1) + '</span></td><td class="nm">' + esc(r.team) + '</td><td class="num">' + r.p + '</td><td class="num">' + r.w + '</td><td class="num">' + r.l + '</td><td class="num">' + r.t + '</td><td class="num">' + r.nr + '</td><td class="big num">' + r.pts + '</td><td class="num">' + r.nrr + '</td></tr>';
+      });
+      html = cardHead('Standings', (ui.pointsTitle || M.title || 'Points table'), '', '#14204A') +
+        '<table class="pts"><tr><th>#</th><th style="text-align:left">Team</th><th>P</th><th>W</th><th>L</th><th>T</th><th>NR</th><th>Pts</th><th>NRR</th></tr>' + (rowsP.join('') || '<tr><td colspan="9" style="text-align:center;color:#6f7da3">Koi match nahi</td></tr>') + '</table><div class="fow" style="padding-top:14px">Win 2 • Tie/NR 1 • Top 2 highlighted</div>';
+    }
+    var key = c + '|' + idx;
+    var el = $('card');
+    if (wrap.dataset.k !== key || wrap.classList.contains('off')) {
+      // new card → fresh element so the entry animation plays again
+      var fresh = el.cloneNode(false); fresh.className = 'card'; el.parentNode.replaceChild(fresh, el); el = fresh; el._h = '';
+      wrap.dataset.k = key;
+    }
+    if (el._h !== html) { el.innerHTML = html; el._h = html; }
+    wrap.classList.remove('off');
+  }
+
+  // ---------------- event animations ----------------
+  var DUR = { six: 3800, four: 3300, wicket: 4300, fifty: 4200, hundred: 4600, freehit: 2300, maiden: 2600, retired: 2600, innings: 4200, result: 5200 };
+
+  function pickEvents() {
+    var evs = (P.ui && P.ui.events) || [];
+    var first = !gotFirst; gotFirst = true;
+    evs.forEach(function (e) {
+      if (seen[e.id]) return;
+      seen[e.id] = 1;
+      var age = Date.now() - (e.ts || 0);
+      // on the first data after loading, skip old events; after that play every new one
+      // (allows for a few seconds' clock difference between the scorer phone and this device)
+      if (first && age > 8000 && !e.force) return;
+      if (!first && Math.abs(age) > 120000 && !e.force) return;
+      queue.push(e);
+    });
+    if (!playing) next();
+  }
+
+  function next() {
+    var e = queue.shift();
+    if (!e) { playing = false; return; }
+    playing = true;
+    show(e);
+  }
+
+  function show(e) {
+    var d = e.data || {};
+    var type = e.type, big = '', name = '', how = '', chips = [];
+    switch (type) {
+      case 'six': big = 'SIX'; name = d.name; how = 'Off ' + (d.bowler || ''); chips = ['<b>' + d.runs + '</b> (' + d.balls + ')']; break;
+      case 'four': big = 'FOUR'; name = d.name; how = 'Off ' + (d.bowler || ''); chips = ['<b>' + d.runs + '</b> (' + d.balls + ')']; break;
+      case 'wicket': big = 'OUT!'; name = d.name; how = d.how; chips = ['<b>' + d.runs + '</b> (' + d.balls + ')', d.f4 + '×4 • ' + d.f6 + '×6', 'FOW <b>' + d.fow + '</b> (' + d.ov + ')']; break;
+      case 'fifty': big = 'FIFTY'; name = d.name; how = 'Half-century'; chips = ['<b>' + d.runs + '</b> (' + d.balls + ')', d.f4 + '×4 • ' + d.f6 + '×6']; break;
+      case 'hundred': big = '100'; name = d.name; how = 'What a century!'; chips = ['<b>' + d.runs + '</b> (' + d.balls + ')', d.f4 + '×4 • ' + d.f6 + '×6']; break;
+      case 'freehit': big = 'FREE HIT'; break;
+      case 'maiden': big = 'MAIDEN'; name = d.bowler; break;
+      case 'retired': big = 'RETIRED'; name = d.name; how = d.how; break;
+      case 'innings': big = 'INNINGS BREAK'; name = ''; break;
+      case 'result': big = d.short ? d.short + ' WIN' : 'RESULT'; break;
+      default: return next();
+    }
+    var el = document.createElement('div');
+    el.className = 'ev ' + type;
+    var side = '';
+    if (type === 'innings' || type === 'result') {
+      side = '<div class="side"><div class="n" style="font-size:44px">' + esc(d.line || '') + '</div>' + (d.line2 ? '<div class="h">' + esc(d.line2) + '</div>' : '') + '</div>';
+    } else if (name || how) {
+      side = '<div class="side">' + (name ? '<div class="n">' + esc(name) + '</div>' : '') + (how ? '<div class="h">' + esc(how) + '</div>' : '') + (chips.length ? '<div class="k">' + chips.map(function (c) { return '<span>' + c + '</span>'; }).join('') + '</div>' : '') + '</div>';
+    }
+    el.innerHTML = (type === 'six' || type === 'hundred' || type === 'fifty' ? '<div class="rays"></div>' : '') +
+      '<div class="band"><div class="inner"><div class="big">' + esc(big) + '</div>' + side + '</div></div>';
+    $('evt').appendChild(el);
+    if (type === 'six' || type === 'hundred') confetti(el);
+    var dur = DUR[type] || 3000;
+    setTimeout(function () { el.classList.add('out-anim'); }, dur - 450);
+    setTimeout(function () { el.remove(); next(); }, dur);
+  }
+
+  function confetti(host) {
+    var colors = ['#F5B041', '#FFD27A', '#00E5FF', '#ffffff', '#FF4081', '#7C4DFF'];
+    for (var i = 0; i < 46; i++) {
+      var c = document.createElement('i');
+      c.className = 'confetti';
+      c.style.background = colors[i % colors.length];
+      var ang = Math.random() * Math.PI * 2, dist = 380 + Math.random() * 520;
+      var x = Math.cos(ang) * dist, y = Math.sin(ang) * dist * 0.55;
+      c.animate([
+        { transform: 'translate(-50%,-50%) rotate(0deg) scale(.6)', opacity: 1 },
+        { transform: 'translate(calc(-50% + ' + x + 'px), calc(-50% + ' + y + 'px)) rotate(' + (Math.random() * 720) + 'deg) scale(1)', opacity: 1, offset: .7 },
+        { transform: 'translate(calc(-50% + ' + x * 1.1 + 'px), calc(-50% + ' + (y + 160) + 'px)) rotate(' + (Math.random() * 900) + 'deg) scale(.9)', opacity: 0 }
+      ], { duration: 2200 + Math.random() * 900, delay: 150 + Math.random() * 250, easing: 'cubic-bezier(.1,.8,.3,1)', fill: 'forwards' });
+      host.appendChild(c);
+    }
+  }
+
+  // ---------------- demo mode (overlay.html?demo=six&bg=1) ----------------
+  var demo = Q.get('demo');
+  if (demo && window.CricketDemo) {
+    var mode = /chase|target|wicket|hundred|replay|partnership|freehit/.test(demo) ? 'chase' : (demo === 'summary' || demo === 'result' ? 'done' : 'first');
+    var st = CricketDemo.build(E, mode);
+    var ui = { bug: true, title: st.match.title, events: [], card: null, sponsor: Q.get('sponsor') || '' };
+    if (/^(batting|bowling|summary|target|points|partnership)$/.test(demo)) ui.card = demo;
+    if (demo === 'replay') ui.replay = true;
+    if (demo === 'freehit') E.curInn(st).freeHit = true;
+    var inn = E.curInn(st), s = inn.batters[inn.s] || {}, bw = inn.bowlers[inn.bw] || {};
+    var evd = { six: { name: s.name, runs: s.runs, balls: s.balls, bowler: bw.name }, four: { name: s.name, runs: s.runs, balls: s.balls, bowler: bw.name },
+      wicket: { name: s.name, how: 'c Rohit Chauhan b ' + bw.name, runs: s.runs, balls: s.balls, f4: s.f4, f6: s.f6, fow: inn.runs + '-' + (inn.wkts + 1), ov: E.oversStr(inn.balls) },
+      fifty: { name: s.name, runs: 50, balls: 31, f4: 5, f6: 2 }, hundred: { name: s.name, runs: 100, balls: 58, f4: 9, f6: 5 },
+      freehit: {}, maiden: { bowler: bw.name }, innings: { line: 'THW 164-3 (20 ov)', line2: 'RWR need 165 to win' }, result: { short: 'RWR', line: st.match.result || 'Rewalsar Royals won' } };
+    if (evd[demo]) ui.events = [{ id: 'demo1', type: demo, ts: Date.now(), data: evd[demo] }];
+    receive({ t: Date.now(), state: st, ui: ui, points: E.pointsTable(CricketDemo.points(E)) });
+    if (evd[demo] && Q.get('loop')) setInterval(function () { ui.events = [{ id: 'd' + Date.now(), type: demo, ts: Date.now(), data: evd[demo] }]; receive({ t: Date.now(), state: st, ui: ui, points: P.points }); }, 6000);
+  } else if (!P && !window.obsstudio && location.protocol === 'file:') {
+    $('wait').classList.remove('hide');
+    setTimeout(function () { if (!P) $('wait').classList.add('hide'); }, 6000); // never leave text on stream
+  }
+})();
+</script>
+</body>
+</html>

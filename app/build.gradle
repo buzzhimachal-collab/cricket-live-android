@@ -1,0 +1,48 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Every cloud build gets a higher version number, so a new APK installs over the old one (score data is kept)
+def runNo = (System.getenv('GITHUB_RUN_NUMBER') ?: '1') as Integer
+
+android {
+    namespace 'com.lokesh.cricketlive'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.lokesh.cricketlive'
+        minSdk 24
+        targetSdk 34
+        versionCode runNo
+        versionName "1.0.${runNo}"
+    }
+
+    signingConfigs {
+        release {
+            storeFile file('cricketlive.keystore')
+            storePassword 'cricketlive'
+            keyAlias 'cricketlive'
+            keyPassword 'cricketlive'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+        debug {
+            signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+}
